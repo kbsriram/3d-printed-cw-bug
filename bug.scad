@@ -1,6 +1,6 @@
 $fn = 120;
 
-epsilon = 0.001;
+epsilon = 0.01;
 
 module rounded_rectangle(size, r) {
   hull() {
@@ -107,7 +107,7 @@ module chamfered_cube(
   }
 }
 
-module post_with_plug(post_size, post_r, post_height, plug_offset, plug_height, plug_chamfer, groove=false, groove_r=0.8) {
+module post_with_plug(post_size, post_r, post_height, plug_offset, plug_height, plug_chamfer, groove=false, n_lgrooves=2, n_wgrooves=2, groove_r=0.8) {
   chamfered_cube(size=post_size, r=post_r, h=post_height, c=plug_offset);
   remaining_height = plug_height - plug_offset - plug_chamfer;
   translate([0, 0, post_height + plug_offset - epsilon]) {
@@ -116,6 +116,8 @@ module post_with_plug(post_size, post_r, post_height, plug_offset, plug_height, 
                    remaining_height + epsilon,
                    plug_chamfer,
                    groove=groove,
+                   n_lgrooves=n_lgrooves,
+                   n_wgrooves=n_wgrooves,
                    groove_r=groove_r);
   }
 }
@@ -220,5 +222,58 @@ module paddle_assembly() {
   }
 }
 
-paddle_assembly();
+base_structure_offset = 8;
+crush_clearance = 0.4;
 
+
+module base_assembly() {
+  // A cuboid that covers all elements with a base_structure_offset padding.
+  base_width = paddle_center_separation + paddle_post_size.x + 2*base_structure_offset;
+  // This includes the finger piece.
+  // base_length = pendulum_beam_length + pendulum_weight_size + connecting_beam_width + finger_piece_length + 2*base_structure_offset;
+  // This excludes the finger piece.
+  base_length = pendulum_beam_length + pendulum_weight_size + connecting_beam_width + 2*base_structure_offset;
+  base_depth = paddle_plug_depth + base_structure_offset;
+  // This includes the finger piece.
+  // offset_y = paddle_post_size.y/2 + paddle_flexure_length + connecting_beam_width + finger_piece_length + base_structure_offset;
+  // This excludes the finger piece.
+  offset_y = paddle_post_size.y/2 + paddle_flexure_length + connecting_beam_width + base_structure_offset;
+  difference() {
+    translate([0, offset_y - base_length/2, -base_depth]) {
+      linear_extrude(base_depth) {
+        rounded_rectangle(size=[base_width, base_length], r=paddle_post_r);
+      }
+    }
+
+    // Create holes by inverting the posts, adding clearance and crush ribs.
+    for (x = [-paddle_center_separation/2, paddle_center_separation/2]) {
+      translate([x, 0, paddle_post_height]) {
+        mirror([0, 0, 1]) {
+          post_with_plug(
+              post_size=paddle_post_size + [2 * crush_clearance, 2 * crush_clearance],
+              post_r=paddle_post_r,
+              post_height=paddle_post_height + crush_clearance,
+              plug_offset=paddle_plug_offset,
+              plug_height=paddle_plug_depth,
+              plug_chamfer=paddle_plug_chamfer,
+              groove=true,
+              n_lgrooves=2,
+              n_wgrooves=2,
+              // + 0.2 gave a hard to push, though very solid fit.
+              groove_r=crush_clearance + 0);
+        }
+      }
+    }
+  }
+}
+
+// paddle_assembly();
+
+// To debug fit
+// #translate([0, 0, paddle_post_height]) {
+//   mirror([0, 0, 1]) {
+//     paddle_assembly();
+//   }
+// }
+
+base_assembly();
