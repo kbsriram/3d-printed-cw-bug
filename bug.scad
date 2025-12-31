@@ -388,7 +388,7 @@ module base_assembly() {
   }
 }
 
-// To debug fit
+// To debug and visualize the paddle within the base
 // translate([0, 0, paddle_post_height]) {
 //   mirror([1, 0, 0]) {
 //     mirror([0, 0, 1]) {
@@ -397,6 +397,7 @@ module base_assembly() {
 //   }
 // }
 
-base_assembly();
-
-
+// Uncomment one of these to get the base or the
+// paddle assembly.
+paddle_assembly();
+// base_assembly();
